@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DECRYPT // JIYA_DANDU_OPS</title>
+  <style>
+    :root {
+      --bg: #070b09;
+      --panel: #0d1511;
+      --green: #39ff88;
+      --green-dim: #1c8c4a;
+      --amber: #ffbe3b;
+      --rose: #ff6b9d;
+      --cyan: #4ce0ff;
+      --text: #d7fbe4;
+      --mono: 'Courier New', Courier, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle CRT scanlines */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.28) 50%
+      );
+      background-size: 100% 4px;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--green-dim);
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .brand {
+      color: var(--green);
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .stage-pill {
+      background: rgba(57, 255, 136, 0.12);
+      border: 1px solid var(--green-dim);
+      color: var(--green);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    main {
+      flex: 1;
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--green-dim);
+      border-radius: 6px;
+      padding: 18px;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .log {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .log-line.warn {
+      color: var(--amber);
+    }
+
+    .log-line.alert {
+      color: var(--rose);
+    }
+
+    .log-line.ok {
+      color: var(--green);
+    }
+
+    h2 {
+      color: var(--green);
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    p {
+      line-height: 1.6;
+      margin-bottom: 10px;
+      font-size: 15px;
+    }
+
+    .hint {
+      color: var(--amber);
+      font-size: 13px;
+      border-left: 2px solid var(--amber);
+      padding-left: 10px;
+      margin: 10px 0 14px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      background: #050806;
+      border: 1px solid var(--green-dim);
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 15px;
+      padding: 10px 12px;
+      border-radius: 4px;
+      flex: 1;
+      min-width: 190px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 2px rgba(57, 255, 136, 0.2);
+    }
+
+    button {
+      background: var(--green);
+      color: #051008;
+      border: none;
+      font-family: var(--mono);
+      font-weight: bold;
+      font-size: 14px;
+      padding: 10px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:hover {
+      opacity: 0.92;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--green);
+      border: 1px solid var(--green-dim);
+    }
+
+    button.rose {
+      background: var(--rose);
+      color: #19040b;
+    }
+
+    /* Gallery & PS5 preview */
+    .photo-art {
+      background: #050806;
+      border: 1px solid var(--green-dim);
+      padding: 14px;
+      border-radius: 4px;
+      color: var(--cyan);
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.35;
+      margin: 12px 0;
+    }
+
+    /* Spotify Fullscreen Overlay */
+    #spotify-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 8, 0.96);
+      z-index: 40;
+      padding: 24px;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    #spotify-overlay.active {
+      display: flex;
+    }
+
+    .spotify-box {
+      max-width: 540px;
+      width: 100%;
+      background: #101a14;
+      border: 2px solid var(--green);
+      border-radius: 8px;
+      padding: 24px;
+      position: relative;
+    }
+
+    .close-x {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: #1c2b22;
+      color: var(--green);
+      border: 1px solid var(--green);
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 14px 0;
+      text-align: left;
+    }
+
+    .track-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #080d0a;
+      border: 1px solid var(--green-dim);
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    /* Final Letter & Photos */
+    .letter-box {
+      background: #070d09;
+      border: 1px solid var(--rose);
+      border-radius: 6px;
+      padding: 18px;
+      margin-top: 12px;
+    }
+
+    .bouquet-label {
+      color: var(--rose);
+      font-weight: bold;
+      margin-top: 14px;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .bouquet {
+      color: var(--rose);
+      white-space: pre;
+      font-size: 13px;
+      line-height: 1.25;
+      overflow-x: auto;
+      margin: 6px 0 14px;
+    }
+
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .memory-tile {
+      background: #050806;
+      border: 1px solid var(--green-dim);
+      border-radius: 4px;
+      padding: 10px;
+      font-size: 12px;
+    }
+
+    .memory-tile img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 3px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .passcode-banner {
+      background: rgba(255, 190, 59, 0.14);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      padding: 12px;
+      border-radius: 4px;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🕵️‍♀️ OPS // RECOVER_THE_NOTE.EXE</div>
+    <div id="stage-indicator" class="stage-pill">STAGE: LOGIN</div>
+  </header>
+
+  <main>
+    <!-- Live Hacker Activity Log -->
+    <section class="card">
+      <div id="log" class="log"></div>
+    </section>
+
+    <!-- Dynamic Puzzle Stage Container -->
+    <section id="stage-panel" class="card"></section>
+  </main>
+
+  <!-- Puzzle 4 Fullscreen Spotify Pop-up -->
+  <div id="spotify-overlay" role="dialog" aria-modal="true" aria-label="Spotify Popup">
+    <div class="spotify-box">
+      <button id="close-spotify-btn" class="close-x" title="Close Spotify">✕ CLOSE</button>
+      <h2 style="color: var(--green); margin-top: 6px;">SPOTIFY FULLSCREEN OVERLAY</h2>
+      <p style="font-size: 13px; color: var(--amber);">
+        Spotify will not close until you choose the next song!
+      </p>
+    </div>
+  </div>
+
+  <!-- Optional local mp3 file support: place dhishkyaun.mp3 alongside this HTML file -->
+  <audio id="real-mp3" src="Dhishkyaun!_51_61.mp3" preload="auto"></audio>
+
+  <script>
+    // =========================================================================
+    // [CUSTOMIZE HERE] Swap in your real photo paths/URLs or tweak the letter
+    // =========================================================================
+    const CONFIG = {
+      loginUser: "jiya dandu",
+      loginPass: "mommy",
+      phonePin: "12042007",        // 12th April 2007
+      gtaStoreUrl: "https://www.playstation.com/en-in/games/grand-theft-auto-vi/?srsltid=AY6E96340wejv-sA2gaxcmrvhRype3NtQ5H9_9p3ww8Gn2bTTviyTP4_",
+      ps5LastGame: "firewatch",    // First game played together (took all night)
+      wifiPass: "140125",          // Day you started dating
+      songTitle: "Dhishkyaun! - Nanku",
+      zipPass: "frank ocean",      // Valentine's auto-rickshaw singalong
+      whatsappCode: "ICECREAMSANDWICH",
+      noteTitle: "To Jiya — Recovered From the Hack",
+      noteBody:
+        "Happy 11 months Jiya!\n\n" +
+        "To think we're only 1 month away from being lovers is absolutely insane to me. Everyday I've spent with you has been heaven. " +
+        "I've loved hearing every story you've told, every touch you've laid upon me, every smile you've beamed at me and every loving stare that has melted me down into a lump of love. " +
+        "You have felt like a dream come true in every way of the saying. You've loved me unlike anything else. You've gifted me the ability to love you. " +
+        "To love in bucketloads everyday you are with me. When you're away my heart gets heavier. I can't keep carrying the weight of this love, I need to give it you before it rips me apart. " +
+        "I want nothing but your arms around my ribs and your warmth seeping into my skin and lungs. I want to be annoyed by your hair getting in my mouth. " +
+        "I want to feel the pain of you biting me in all the places you love. I want to feel your sickness and sadness as much as I want to feel everything good you have. " +
+        "I want to feel your warm voice cut through cold air into my ears as it bridges the unwanted gap between you and me. I want every moment to be an eternity with you. " +
+        "I want to love you forever in seclusion from all things that want to kill us. I want to make promises that last us a lifetime and put smiles on your face that last days. " +
+        "I want to make memories in your mind that last us a million years. I imagine us one day as stars in the universe. " +
+        "Much after the mortality of humanity, as lovers look upon us, as we did and talked the night away in company and physical affection. " +
+        "I imagine us as dogs on grass, biting each other and running around in joy as lovers look upon us and see love in its most primal form. " +
+        "I imagine us as old couples holding hands and walking through parks, as lovers look upon them and imagine a future just like that.\n\n" +
+        "There is no way to quantify the way I feel about you. No litres, kilograms nor wordcounts can ever do justice to the volume of emotion that my heart secretes when it so much as thinks of you. " +
+        "I will keep loving you in a thousand million ways and keep finding more until the end of me. I love you with all my heart Jiya, and I promise, I always will.",
+      photos: [
+        {
+          caption: "1. First photo of us ever sitting together and playing Trackmania",
+          src: "trackman.jpeg"
+        },
+        {
+          caption: "2. Us as James Bond and Vesper",
+          src: "bond.jpeg"
+        },
+        {
+          caption: "3. First Navratri as a couple :)",
+          src: "navr.jpeg"
+        }
+      ]
+    };
+
+    const LILY_BOUQUET_ASCII = `
+          _ _ _          _ _ _          _ _ _
+        (  * *  )      (  @ @  )      (  * *  )
+         \\  v  /        \\  o  /        \\  v  /
+          \\   /          \\   /          \\   /
+           \\ /     __     \\ /     __     \\ /
+            |    / *  \\    |    / *  \\    |
+            |   |  * * |   |   |  * * |   |
+             \\   \\ *  /   /     \\ *  /   /
+              \\   \\__/   /       \\__/   /
+               \\        /         \\    /
+                \\______/___________\\__/
+                 |  .   .   .   .   |
+                 |  .  LILIES  .  . |
+                  \\  .   .   .   . /
+                   \\  .   .   .  /
+                    \\___________/
+                      \\   |   /
+                       \\  |  /
+                        \\ | /
+                         \\|/
+                          V
+    `;
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      stage: "login", // login -> phone -> ps5_gta -> ps5_game -> wifi -> spotify -> zip -> final
+      gtaDeclineCount: 0,
+      spotifyClosed: false,
+      songPlayed: false
+    };
+
+    const logEl = document.getElementById("log");
+    const stagePanel = document.getElementById("stage-panel");
+    const stageIndicator = document.getElementById("stage-indicator");
+    const spotifyOverlay = document.getElementById("spotify-overlay");
+
+    function log(msg, type = "") {
+      const div = document.createElement("div");
+      div.className = `log-line ${type}`;
+      div.textContent = msg;
+      logEl.appendChild(div);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setStage(newStage) {
+      state.stage = newStage;
+      stageIndicator.textContent = `STAGE: ${newStage.toUpperCase()}`;
+      renderStage();
+    }
+
+    // Plays ~7 seconds of audio: real mp3 if present, else gentle Web Audio synth
+    function playDhishkyaunSample() {
+      const mp3 = document.getElementById("real-mp3");
+      log(`▶ Playing "${CONFIG.songTitle}" for ~7 seconds...`, "ok");
+
+      if (mp3 && mp3.getAttribute("src")) {
+        mp3.currentTime = 0;
+        mp3.play().then(() => {
+          setTimeout(() => {
+            mp3.pause();
+            log(`⏸ "${CONFIG.songTitle}" snippet finished.`, "warn");
+          }, 7500);
+        }).catch(() => {
+          playSynthFallback();
+        });
+      } else {
+        playSynthFallback();
+      }
+
+      state.songPlayed = true;
+      if (state.stage === "spotify") {
+        renderStage();
+      }
+    }
+
+    function playSynthFallback() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const notes = [392.0, 440.0, 523.25, 587.33, 523.25, 440.0, 392.0];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 1.0);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 1.0 + 0.9);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 1.0);
+          osc.stop(ctx.currentTime + idx * 1.0 + 0.95);
+        });
+        setTimeout(() => {
+          log(`♪ Audio clip wrapped up.`, "warn");
+        }, 7200);
+      } catch (e) {
+        log("Audio playback skipped—continuing.", "warn");
+      }
+    }
+
+    // =========================================================================
+    // STAGE RENDERERS
+    // =========================================================================
+    function renderStage() {
+      if (state.stage === "login") {
+        stagePanel.innerHTML = `
+          <h2>01 // HACKER DECK AUTHENTICATION</h2>
+          <p>A virus made by Kacchu hijacked my outgoing message and locked down my devices. Sign in as <strong>Jiya Dandu</strong> to trace the trail and save my devices.</p>
+          <div class="hint">
+            Agent: <strong>Jiya Dandu</strong> &nbsp;|&nbsp; Password hint: the weirdest nickname I call you (CANNOT say it infront of anyone else).
+          </div>
+          <div class="form-row">
+            <input type="text" id="login-user" placeholder="Username" autocomplete="off" />
+            <input type="password" id="login-pass" placeholder="Password" autocomplete="off" />
+            <button id="login-submit">AUTHENTICATE</button>
+          </div>
+        `;
+        document.getElementById("login-submit").onclick = handleLogin;
+        document.getElementById("login-pass").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") handleLogin();
+        });
+        document.getElementById("login-user").focus();
+        return;
+      }
+
+      if (state.stage === "phone") {
+        stagePanel.innerHTML = `
+          <h2>02 // TARGET LOCKED: MY PHONE</h2>
+          <p>Okay let's begin with my phone. You need to get in and check my <strong>Gallery</strong>.</p>
+          <div class="hint">Clue: Your birthday (<code>DDMMYYYY</code>).</div>
+          <div class="form-row">
+            <input type="text" id="pin-input" placeholder="Enter passcode..." maxlength="12" autocomplete="off" />
+            <button id="pin-btn">UNLOCK PHONE</button>
+          </div>
+        `;
+        document.getElementById("pin-btn").onclick = handlePhonePin;
+        document.getElementById("pin-input").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") handlePhonePin();
+        });
+        document.getElementById("pin-input").focus();
+        return;
+      }
+
+      if (state.stage === "ps5_gta") {
+        stagePanel.innerHTML = `
+          <h2>03 // GALLERY OPENED &rarr; PS5 REMOTE LINK</h2>
+          <p>Inside the gallery, there's a photo of me playing on the <strong>PS5</strong> right before the virus struck.</p>
+          <div class="photo-art">[GALLERY_014.JPG // CONSOLE_VIEW]
+  +-----------------------------------+
+  |  .----------------------------.   |
+  |  |      PS5 LIVE SESSION      |   |
+  |  |      Controller Active     |   |
+  |  +----------------------------+   |
+  +-----------------------------------+
+          [PS5 LINK: CONNECTED]</div>
+          <p class="warn"><strong>Abh PS5 kholne hi jaari toh GTA 6 bhi lede na.</p>
+          <div class="form-row">
+            <button id="gta-yes" class="rose">YES — BUY GTA 6</button>
+            <button id="gta-no" class="secondary">NO</button>
+          </div>
+        `;
+        document.getElementById("gta-yes").onclick = () => {
+          log("Opening PlayStation Store for GTA VI...", "warn");
+          window.open(CONFIG.gtaStoreUrl, "_blank", "noopener,noreferrer");
+        };
+        document.getElementById("gta-no").onclick = handleGtaNo;
+        return;
+      }
+
+      if (state.stage === "ps5_game") {
+        stagePanel.innerHTML = `
+          <h2>04 // PS5 PLAY HISTORY</h2>
+          <p>Check what I last played on the PS5 to uncover the hint for my laptop.</p>
+          <div class="hint">Easy hint: It was the first game we played together, puri raat lag gayi thi</div>
+          <div class="form-row">
+            <input type="text" id="game-input" placeholder="Name the game..." autocomplete="off" />
+            <button id="game-btn">INSPECT LOG</button>
+          </div>
+        `;
+        document.getElementById("game-btn").onclick = handlePs5Game;
+        document.getElementById("game-input").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") handlePs5Game();
+        });
+        document.getElementById("game-input").focus();
+        return;
+      }
+
+      if (state.stage === "wifi") {
+        stagePanel.innerHTML = `
+          <h2>05 // LAPTOP FOUND — WI-FI GATEWAY</h2>
+          <p>The laptop is on the local network. Enter the numeric key to infiltrate the Wi-Fi.</p>
+          <div class="hint">Clue: Six digits from a date that changed everything for us.</div>
+          <div class="form-row">
+            <input type="text" id="wifi-input" placeholder="Enter Wi-Fi numbers..." maxlength="10" autocomplete="off" />
+            <button id="wifi-btn">BREACH WI-FI</button>
+          </div>
+        `;
+        document.getElementById("wifi-btn").onclick = handleWifi;
+        document.getElementById("wifi-input").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") handleWifi();
+        });
+        document.getElementById("wifi-input").focus();
+        return;
+      }
+
+      if (state.stage === "spotify") {
+        stagePanel.innerHTML = `
+          <h2>06 // LAPTOP BREACHED — AUDIO HIJACK</h2>
+          <p>A full-screen Spotify window is blocking the screen. Close it, find <strong>${CONFIG.songTitle}</strong>, and play it.</p>
+          <div class="form-row">
+            <button id="reopen-spotify" class="secondary">REOPEN POP-UP</button>
+          </div>
+          <div class="track-list">
+            <div class="track-item">
+              <span>01 // Like Real People Do - Hozier</span>
+              <span style="opacity:0.6;">[LOCKED]</span>
+            </div>
+            <div class="track-item">
+              <span>02 // <strong>${CONFIG.songTitle}</strong></span>
+              <button id="play-song-btn">▶ PLAY SONG</button>
+            </div>
+            <div class="track-item">
+              <span>03 // Those Eyes - New West</span>
+              <span style="opacity:0.6;">[LOCKED]</span>
+            </div>
+          </div>
+          ${
+            state.songPlayed
+              ? `<button id="to-zip-btn">OPEN ENCRYPTED FOLDER &rarr;</button>`
+              : `<p style="font-size:13px; color:var(--amber);">Play the track to clear the audio lock.</p>`
+          }
+        `;
+        document.getElementById("reopen-spotify").onclick = () => {
+          spotifyOverlay.classList.add("active");
+        };
+        document.getElementById("play-song-btn").onclick = () => {
+          if (!state.spotifyClosed) {
+            log("Close the full-screen Spotify pop-up first!", "alert");
+            spotifyOverlay.classList.add("active");
+            return;
+          }
+          playDhishkyaunSample();
+        };
+        const nextBtn = document.getElementById("to-zip-btn");
+        if (nextBtn) {
+          nextBtn.onclick = () => setStage("zip");
+        }
+        return;
+      }
+
+      if (state.stage === "zip") {
+        stagePanel.innerHTML = `
+          <h2>07 // LOCKED_NOTE.ZIP</h2>
+          <p>TThis is it, the final thing! Open this password protected zip file and reach the note I've written for you!</p>
+          <div class="hint">Clue: The voice we sang our heart out to on the auto ride back after Valentine's Day.</div>
+          <div class="form-row">
+            <input type="text" id="zip-input" placeholder="Enter archive password..." autocomplete="off" />
+            <button id="zip-btn">UNLOCK ARCHIVE</button>
+          </div>
+        `;
+        document.getElementById("zip-btn").onclick = handleZip;
+        document.getElementById("zip-input").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") handleZip();
+        });
+        document.getElementById("zip-input").focus();
+        return;
+      }
+
+      if (state.stage === "final") {
+        const photoCards = CONFIG.photos
+          .map(
+            (p) => `
+            <div class="memory-tile">
+              <img src="${p.src}" alt="${p.caption}" />
+              <div>${p.caption}</div>
+            </div>
+          `
+          )
+          .join("");
+
+        stagePanel.innerHTML = `
+          <h2>08 // ARCHIVE DECRYPTED — ${CONFIG.noteTitle}</h2>
+          <div class="letter-box">
+            <p style="white-space: pre-line;">${CONFIG.noteBody}</p>
+
+            <div class="bouquet-label">a lily bouquet for you:</div>
+            <div class="bouquet">${LILY_BOUQUET_ASCII}</div>
+
+            <p style="color: var(--rose); font-weight: bold;">Photos From Our Vault:</p>
+            <div class="photos-grid">${photoCards}</div>
+
+            <div class="passcode-banner">
+              VIRUS REMOVAL PASSCODE: THE FIRST ICE CREAM YOU EVER BOUGHT ME (SEND TO ME ON WHATSAPP): <span>${CONFIG.whatsappCode}</span>
+              <div style="font-size:12px; font-weight:normal; margin-top:4px; color:var(--text);">
+                Send this passcode to me to get rid of the virus on my devices!
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // HANDLERS
+    // =========================================================================
+    function handleLogin() {
+      const u = document.getElementById("login-user").value.trim().toLowerCase();
+      const p = document.getElementById("login-pass").value.trim().toLowerCase();
+      if (u === CONFIG.loginUser && p === CONFIG.loginPass) {
+        log("Authentication successful. Detective Jiya Dandu online.", "ok");
+        setStage("phone");
+      } else {
+        log("Authentication failed. Try again.", "alert");
+      }
+    }
+
+    function handlePhonePin() {
+      const pin = document.getElementById("pin-input").value.trim().replace(/\D/g, "");
+      if (pin === CONFIG.phonePin) {
+        log("Phone unlocked! Gallery loaded.", "ok");
+        setStage("ps5_gta");
+      } else {
+        log("Incorrect passcode.", "alert");
+      }
+    }
+
+    function handleGtaNo() {
+      state.gtaDeclineCount += 1;
+      if (state.gtaDeclineCount === 1) {
+        log("please?", "warn");
+        alert("please?");
+      } else {
+        log("Alright, moving on to the PS5 play history.", "ok");
+        setStage("ps5_game");
+      }
+    }
+
+    function handlePs5Game() {
+      const val = document.getElementById("game-input").value.trim().toLowerCase();
+      if (val === CONFIG.ps5LastGame) {
+        log("Log verified: Firewatch! Laptop Wi-Fi target acquired.", "ok");
+        setStage("wifi");
+      } else {
+        log("Not that one. Think back to our all-nighter.", "alert");
+      }
+    }
+
+    function handleWifi() {
+      const code = document.getElementById("wifi-input").value.trim().replace(/\D/g, "");
+      if (code === CONFIG.wifiPass) {
+        log("Wi-Fi breached! Laptop connected—Spotify overlay triggered.", "ok");
+        setStage("spotify");
+        spotifyOverlay.classList.add("active");
+      } else {
+        log("Incorrect Wi-Fi key.", "alert");
+      }
+    }
+
+    function handleZip() {
+      const pw = document.getElementById("zip-input").value.trim().toLowerCase();
+      if (pw === CONFIG.zipPass) {
+        log("Archive opened! Note, lily bouquet, photos, and virus-removal code unlocked.", "ok");
+        setStage("final");
+      } else {
+        log("Wrong password for the archive.", "alert");
+      }
+    }
+
+    // Close Spotify overlay button
+    document.getElementById("close-spotify-btn").onclick = () => {
+      spotifyOverlay.classList.remove("active");
+      state.spotifyClosed = true;
+      log("Spotify pop-up closed. Now play 'Dhishkyaun! - Nanku'.", "ok");
+      if (state.stage === "spotify") renderStage();
+    };
+
+    // Boot
+    log("SYSTEM ONLINE. Virus detected on outbound message channel. Hacker Kacchu has access to all of Anitej's devices.", "ok");
+    renderStage();
+  </script>
+</body>
+</html>
